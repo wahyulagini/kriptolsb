@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8">
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    >
+    <title>StegoLSB Studio</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <canvas id="globe" aria-hidden="true"></canvas>
+
+    <main>
+      <section class="hero">
+        <div class="ghost" data-s="-.18" style="top: 12%; right: -40px"></div>
+        <div class="ghost" data-s=".12" style="top: 58%; right: 60px"></div>
+        <div class="ghost" data-s="-.08" style="top: 30%; left: -70px"></div>
+
+        <h1 id="ttl" aria-label="StegoLSB Studio">StegoLSB<br>Studio</h1>
+        <p class="lead">
+          Sembunyikan pesan di dalam gambar lewat bit paling tidak signifikan
+          tiap piksel, dengan opsi enkripsi kata sandi. Semua berjalan di
+          browser Anda.
+        </p>
+        <div><a class="pill" href="#sembunyi">Mulai</a></div>
+        <div class="cue">scroll untuk turun</div>
+      </section>
+
+      <div class="desk" id="desk">
+        <nav class="dock" aria-label="Jendela">
+          <button type="button" data-window="sembunyi" aria-pressed="true">
+            sembunyikan.lsb
+          </button>
+          <button type="button" data-window="ekstrak" aria-pressed="true">
+            ekstrak.lsb
+          </button>
+          <button type="button" data-window="cara" aria-pressed="true">
+            cara-kerja.txt
+          </button>
+        </nav>
+
+        <section class="win rv" id="sembunyi">
+          <header class="bar">
+            <i></i><i></i><b>sembunyikan.lsb</b><span>●</span>
+          </header>
+
+          <div class="body">
+            <h2>Sembunyikan pesan</h2>
+            <p class="sub">
+              Seret gambar ke jendela ini atau pilih dari perangkat.
+            </p>
+
+            <div class="row">
+              <label class="f" for="cover">
+                Gambar sampul (JPG atau PNG)
+              </label>
+              <input type="file" id="cover" accept="image/*">
+              <div class="meta" id="cap">
+                Pilih gambar untuk melihat kapasitas.
+              </div>
+            </div>
+
+            <div class="row">
+              <label class="f" for="msg">Pesan rahasia</label>
+              <textarea
+                id="msg"
+                placeholder="Tulis pesan yang ingin disembunyikan"
+              ></textarea>
+              <div class="cap" id="capBar"><i id="capFill"></i></div>
+              <div class="meta" id="size">0 byte</div>
+            </div>
+
+            <div class="row">
+              <label class="f" for="pw1">Kata sandi (opsional)</label>
+              <input
+                type="password"
+                id="pw1"
+                autocomplete="new-password"
+                placeholder="Kosongkan jika tidak ingin dienkripsi"
+              >
+              <div class="meta">
+                Dengan kata sandi, pesan dienkripsi AES-256 sebelum disisipkan.
+              </div>
+            </div>
+
+            <button type="button" class="pill" id="enc" disabled>
+              Sembunyikan pesan
+            </button>
+            <div class="msg" id="encMsg" role="status"></div>
+            <div class="out" id="encOut"></div>
+
+            <div class="tools">
+              <a class="pill alt" id="dl" download="stego.png" hidden>
+                Unduh PNG
+              </a>
+              <button type="button" class="pill alt" id="mapBtn" hidden>
+                Lihat peta LSB
+              </button>
+            </div>
+            <canvas id="map" hidden></canvas>
+          </div>
+        </section>
+
+        <section class="win rv" id="ekstrak">
+          <header class="bar">
+            <i></i><i></i><b>ekstrak.lsb</b><span>●</span>
+          </header>
+
+          <div class="body">
+            <h2>Ekstrak pesan</h2>
+            <p class="sub">
+              Unggah PNG hasil penyembunyian untuk membaca isinya.
+            </p>
+
+            <div class="row">
+              <label class="f" for="stego">Gambar hasil (PNG)</label>
+              <input type="file" id="stego" accept="image/png">
+              <div class="meta">
+                Gunakan PNG asli. JPG dan tangkapan layar merusak bit tersembunyi.
+              </div>
+            </div>
+
+            <div class="row">
+              <label class="f" for="pw2">
+                Kata sandi (jika terenkripsi)
+              </label>
+              <input type="password" id="pw2" autocomplete="off">
+            </div>
+
+            <button type="button" class="pill" id="dec" disabled>
+              Ekstrak pesan
+            </button>
+            <div class="msg" id="decMsg" role="status"></div>
+            <div id="decOut"></div>
+            <div class="tools">
+              <button type="button" class="pill alt" id="copy" hidden>
+                Salin teks
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <section class="win rv" id="cara">
+          <header class="bar">
+            <i></i><i></i><b>cara-kerja.txt</b><span>●</span>
+          </header>
+
+          <div class="body">
+            <h2>Cara kerja</h2>
+            <p class="sub">Empat langkah di balik setiap pesan.</p>
+            <ol class="steps">
+              <li>
+                <b>Bungkus pesan.</b> Teks diubah ke UTF-8, lalu (jika ada kata
+                sandi) dienkripsi AES-GCM dengan kunci PBKDF2.
+              </li>
+              <li>
+                <b>Beri header.</b> Penanda "LS", satu byte penanda enkripsi,
+                dan panjang data 4 byte.
+              </li>
+              <li>
+                <b>Ganti bit terakhir.</b> Tiap kanal merah, hijau, dan biru
+                menyimpan satu bit, jadi satu piksel memuat 3 bit.
+              </li>
+              <li>
+                <b>Baca kembali.</b> Header dicek, bit dikumpulkan, lalu
+                didekripsi bila perlu.
+              </li>
+            </ol>
+            <p class="meta">
+              Kapasitas = (lebar × tinggi × 3) ÷ 8 − 7 byte, dikurangi 44 byte
+              bila dienkripsi.
+            </p>
+          </div>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>
